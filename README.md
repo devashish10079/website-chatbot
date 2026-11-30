@@ -2,6 +2,10 @@
 
 Search saved website pages and see which page sections support each answer. The bundled HTML pages describe a fictional online shop called Cedar Desk.
 
+## Web interface
+
+![Website Chatbot answering a return-window question with its HTML source expanded](docs/chat-preview.png)
+
 ## Run locally
 
 Requires Python 3.10 or newer. The default mode runs offline with Python's standard library.
