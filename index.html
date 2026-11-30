@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f4f4ef; color: #172529; font: 1rem/1.55 system-ui, sans-serif; }
+    main { width: min(100% - 2rem, 45rem); margin: clamp(2rem, 8vw, 5rem) auto; }
+    h1 { font: 600 clamp(2.4rem, 7vw, 4.25rem)/1.05 Georgia, serif; margin: 0 0 .75rem; }
+    header p { margin: 0 0 1.5rem; color: #48565a; }
+    form, article { background: white; padding: 1rem 1.25rem; border: 1px solid #ccd3ce; border-radius: .75rem; }
+    label { display: block; font-weight: 650; margin-bottom: .4rem; }
+    .input-row { display: flex; gap: .5rem; flex-wrap: wrap; }
+    input { flex: 1 1 14rem; min-width: 0; padding: .65rem; border: 1px solid #829292; border-radius: .35rem; font: inherit; }
+    button { background: #125942; border: 0; border-radius: .35rem; color: white; padding: .65rem 1.2rem; font: inherit; font-weight: 650; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    button.example { background: none; color: #125942; padding: .3rem 0 0; text-align: left; text-decoration: underline; }
+    article { margin-top: .75rem; }
+    h2 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+    article p { white-space: pre-wrap; overflow-wrap: anywhere; }
+    details { margin-top: .45rem; }
+    summary { cursor: pointer; overflow-wrap: anywhere; }
+    #status { margin: .6rem 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>{{TITLE}}</h1><p>{{DESCRIPTION}}</p></header>
+    <form id="ask">
+      <label for="question">Your question</label>
+      <div class="input-row">
+        <input id="question" name="question" maxlength="500" required>
+        <button type="submit">Ask</button>
+      </div>
+      <button type="button" class="example">{{EXAMPLE}}</button>
+    </form>
+    <p id="status" role="status"></p>
+    <section id="history" aria-label="Conversation"></section>
+  </main>
+  <script>
+    const form = document.querySelector('#ask');
+    const input = document.querySelector('#question');
+    const submit = form.querySelector('[type="submit"]');
+    const status = document.querySelector('#status');
+    const historyPanel = document.querySelector('#history');
+
+    form.querySelector('.example').addEventListener('click', event => {
+      input.value = event.currentTarget.textContent;
+      input.focus();
+    });
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const question = input.value.trim();
+      if (!question || submit.disabled) return;
+      submit.disabled = true;
+      status.textContent = 'Searching sources…';
+      try {
+        const response = await fetch('/ask', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({question})
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'The request failed.');
+
+        const turn = document.createElement('article');
+        const heading = document.createElement('h2');
+        heading.textContent = question;
+        const answer = document.createElement('p');
+        answer.textContent = result.answer;
+        turn.append(heading, answer);
+        result.sources.forEach((source, index) => {
+          const detail = document.createElement('details');
+          const title = document.createElement('summary');
+          const passage = document.createElement('p');
+          title.textContent = `[${index + 1}] ${source.file} — ${source.section}`;
+          passage.textContent = source.text;
+          detail.append(title, passage);
+          turn.append(detail);
+        });
+        historyPanel.prepend(turn);
+        if (input.value.trim() === question) input.value = '';
+        status.textContent = 'Answer added below.';
+      } catch (error) {
+        status.textContent = error.message || 'The local server could not be reached.';
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
